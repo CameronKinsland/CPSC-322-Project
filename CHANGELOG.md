@@ -3,6 +3,7 @@ This Markdown file will contain past changes as well as upcoming changes.
 
 ## Unreleased (To-do)
 - Data preprocessing
+    - JSON attribute dictionary (webscrape)
     - Data cleaning
 - Visualizations
     - Attribute relationship visualizations
