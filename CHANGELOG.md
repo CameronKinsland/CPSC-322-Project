@@ -14,6 +14,10 @@ This Markdown file will contain past changes as well as upcoming changes.
     - 2 TBD
     - Random Forest
 
+## 12/1/26
+- Cleaned student_data.csv with EDA.ipynb
+- Cleaned and verified student_data.csv -> student_data_cleaned.csv
+
 ## 11/30/26
 - Added .gitignore from PA6
 - Added Justin's mysklearn from PA6
