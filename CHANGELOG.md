@@ -11,8 +11,17 @@ This Markdown file will contain past changes as well as upcoming changes.
     - Test-Driven Development (use the "interview" dataset for test cases)
     - Random Forest Class with methods: fit(), predict(), etc.
 - Three different classifiers
-    - 2 TBD
+    - kNN
+    - Naive Bayes
     - Random Forest
+
+## 12/3/26
+- Planned models
+- Planned attributes and transformations for machine learning
+- Planned visualizations
+- Renamed EDA.ipynb to report.ipynb; will be the comprehensive technical notebook
+- Assigned Cameron to visualizations and kNN
+- Assigned Justin to data preparation and Naive Bayes
 
 ## 12/1/26
 - Cleaned student_data.csv with EDA.ipynb
