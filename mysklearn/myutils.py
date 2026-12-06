@@ -223,7 +223,6 @@ def get_frequencies(table, header, col_name):
     col = get_column(table, header, col_name)
     # we want to get the unique values from this column
     unique_col_values = sorted(list(set(col)))
-    print(unique_col_values)
     counts = []
     for val in unique_col_values:
         counts.append(col.count(val))
@@ -256,3 +255,21 @@ def group_by(table, header, col_name):
         group_subtables.append(subtable)
 
     return group_names, group_subtables
+
+# This is used for the stacked bar plots
+def get_outcome_percentages(table, header, col_name):
+    group_names, group_subtables = group_by(table, header, col_name)
+
+    dropout = []
+    enrolled = []
+    graduate = []
+
+    for subtable in group_subtables:
+        targets = get_column(subtable, header, "Target")
+        total = len(targets)
+
+        dropout.append(targets.count("Dropout") / total * 100)
+        enrolled.append(targets.count("Enrolled") / total * 100)
+        graduate.append(targets.count("Graduate") / total * 100)
+
+    return group_names, dropout, enrolled, graduate
