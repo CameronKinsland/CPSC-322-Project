@@ -202,3 +202,57 @@ def compute_conditional_probabilities(X_train, y_train):
                 # P(value|label) = count(value and label) / count(label)
                 cond_probs[att_index][label][value] = count / label_counts[label]
     return cond_probs
+
+# These are from M2-DataAnalysis for visualization
+def get_column(table, header, col_name):
+
+    output = []
+    index = 0
+    for item in header:
+        if col_name == header[index]:
+            break
+        index += 1
+    
+    for row in table:
+        output += [row[index]]
+        
+    return output
+
+def get_frequencies(table, header, col_name):
+    # TODO: resolve this using python dictionaries
+    col = get_column(table, header, col_name)
+    # we want to get the unique values from this column
+    unique_col_values = sorted(list(set(col)))
+    print(unique_col_values)
+    counts = []
+    for val in unique_col_values:
+        counts.append(col.count(val))
+
+    return unique_col_values, counts
+
+
+def group_by(table, header, col_name):
+    index = 0
+    for item in header:
+        if col_name == header[index]:
+            break
+        index += 1
+
+    group_names = []
+
+    for row in table:
+        if row[index] not in group_names:
+            group_names.append(row[index])
+
+    group_subtables = []
+
+    for item in group_names:
+        subtable = []
+
+        for row in table:
+            if row[index] == item:
+                subtable.append(row)
+
+        group_subtables.append(subtable)
+
+    return group_names, group_subtables
