@@ -25,3 +25,12 @@ def stacked_bar_chart(x, dropout, enrolled, graduate, title, xlabel, ylabel):
     # Looks better for this plot to swap plots
     plt.gca().invert_xaxis()
     plt.show()
+
+def box_plot(distributions, labels, title, xlabel, ylabel):
+    plt.figure()
+    plt.boxplot(distributions)
+    plt.xticks(range(1, len(labels) + 1), labels)
+    plt.title(title)
+    plt.xlabel(xlabel)
+    plt.ylabel(ylabel)
+    plt.show()
