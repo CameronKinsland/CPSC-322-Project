@@ -2,11 +2,6 @@
 This Markdown file will contain past changes as well as upcoming changes.
 
 ## Unreleased (To-do)
-- Data preprocessing
-    - JSON attribute dictionary (webscrape)
-    - Data cleaning
-- Visualizations
-    - Attribute relationship visualizations
 - Random Forest Algorithm
     - Test-Driven Development (use the "interview" dataset for test cases)
     - Random Forest Class with methods: fit(), predict(), etc.
@@ -14,6 +9,17 @@ This Markdown file will contain past changes as well as upcoming changes.
     - kNN
     - Naive Bayes
     - Random Forest
+
+## 12/9/26
+- Created and prepared desired dataset
+    - Normalized Admission Grade [0, 1]
+    - Condensed Previous Qualification into three groups and one-hot encoded the latter 2
+        - Secondary or less (baseline)
+        - Technical/professional
+        - Higher education
+
+## 12/7/26
+- Visualizations created (thanks, Cameron!)
 
 ## 12/3/26
 - Planned models
