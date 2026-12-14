@@ -1,4 +1,7 @@
+import numpy as np
+
 from mysklearn import myutils
+from mysklearn import decisiontreeutils as dtutils
 
 # PA5 classifiers
 from mysklearn.mysimplelinearregressor import MySimpleLinearRegressor
@@ -265,4 +268,254 @@ class MyNaiveBayesClassifier:
                     best_label = label
             y_predicted.append(best_label)
         return y_predicted
-        
+
+# PA7 Solution
+class MyDecisionTreeClassifier:
+    """Represents a decision tree classifier.
+
+    Attributes:
+        X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+        y_train(list of obj): The target y values (parallel to X_train).
+            The shape of y_train is n_samples
+        tree(nested list): The extracted tree model.
+
+    Notes:
+        Loosely based on sklearn's DecisionTreeClassifier:
+            https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html
+        Terminology: instance = sample = row and attribute = feature = column
+    """
+    def __init__(self):
+        """Initializer for MyDecisionTreeClassifier.
+        """
+        self.X_train = None
+        self.y_train = None
+        self.tree = None
+
+    def fit(self, X_train, y_train):
+        """Fits a decision tree classifier to X_train and y_train using the TDIDT
+        (top down induction of decision tree) algorithm.
+
+        Args:
+            X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+            y_train(list of obj): The target y values (parallel to X_train)
+                The shape of y_train is n_train_samples
+
+        Notes:
+            Since TDIDT is an eager learning algorithm, this method builds a decision tree model
+                from the training data.
+            Build a decision tree using the nested list representation described in class.
+            On a majority vote tie, choose first attribute value based on attribute domain ordering.
+            Store the tree in the tree attribute.
+            Use attribute indexes to construct default attribute names (e.g. "att0", "att1", ...).
+        """
+        self.X_train = X_train
+        self.y_train = y_train
+
+        # default attribute names based on indices: "att0", "att1", ...
+        n_features = len(X_train[0])
+        attribute_names = [f"att{i}" for i in range(n_features)]
+
+        # the utility functions expect full dataset for partitioning by lowest entropy
+        # and a header whose last entry is the class label name
+        header = attribute_names + ["class"]
+        data = [list(x) + [y] for x, y in zip(X_train, y_train)]
+
+        # attribute domains: the valid values for each attribute, in sorted order
+        attribute_domains = {}
+        for i, name in enumerate(attribute_names):
+            attribute_domains[name] = sorted(set(x[i] for x in X_train))
+        attribute_domains["class"] = sorted(set(y_train))
+
+        self.tree = dtutils.tdidt(header, attribute_domains, data, list(attribute_names))
+        return self.tree
+
+    def predict(self, X_test):
+        """Makes predictions for test instances in X_test.
+
+        Args:
+            X_test(list of list of obj): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            y_predicted(list of obj): The predicted target y values (parallel to X_test)
+        """
+        # the tree uses default attribute names, so define header as the default attribute names
+        n_features = len(X_test[0]) if len(X_test) > 0 else 0
+        header = [f"att{i}" for i in range(n_features)]
+
+        y_predicted = []
+        for instance in X_test:
+            y_predicted.append(dtutils.tdidt_predict(header, self.tree, instance))
+        return y_predicted
+
+    def print_decision_rules(self, attribute_names=None, class_name="class"):
+        """Prints the decision rules from the tree in the format
+        "IF att == val AND ... THEN class = label", one rule on each line.
+
+        Args:
+            attribute_names(list of str or None): A list of attribute names to use in the decision rules
+                (None if a list is not provided and the default attribute names based on indexes
+                (e.g. "att0", "att1", ...) should be used).
+            class_name(str): A string to use for the class name in the decision rules
+                ("class" if a string is not provided and the default name "class" should be used).
+        """
+        # Use a recursive helper function to iterate through the decision tree
+        rules = []
+        dtutils.collect_rules(node=self.tree, conditions=[], attribute_names=attribute_names, class_name=class_name, rules=rules)
+        for rule in rules:
+            print(rule)
+        return
+
+class MyRandomForestClassifier():
+    """Represents a random forest classifier.
+
+    Attributes:
+        X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+        y_train(list of obj): The target y values (parallel to X_train).
+            The shape of y_train is n_samples
+        tree(nested list): The extracted tree model.
+
+    Notes:
+        Loosely based on sklearn's DecisionTreeClassifier:
+            https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+        Terminology: instance = sample = row and attribute = feature = column
+    """
+    def __init__(self, N_estimators=20, M_top_estimators = 7, F_features=2, random_state=None):
+        """Initializer for MyRandomForestClassifier.
+
+        Args:
+            N_estimators(int): The number of trees to be generated
+            M_top_estimators: The number of top trees in the forest; decided 
+                by out-of-bag accuracy.
+            F_features(int or None): The number of randomly chosen candidate
+                attributes considered at each split.
+            random_state(int or None): Seed for reproducible bootstrapping and
+                feature sampling.
+        """
+        if M_top_estimators > N_estimators:
+            raise ValueError(
+                f"M_top_estimators ({M_top_estimators}) must be less than or equal to "
+                f"N_estimators ({N_estimators})"
+            )
+        self.N_estimators = N_estimators
+        self.M_top_estimators = M_top_estimators
+        self.F_features = F_features
+        self.random_state = random_state
+        self.X_train = None
+        self.y_train = None
+        self.trees = []  # list of fitted tree models (the M_top_estimators kept)
+        self.oob_accuracies = []  # out-of-bag accuracy of each kept tree
+        self.n_features = None  # number of attributes seen in fit()
+
+    def fit(self, X_train, y_train):
+        """Fits the random forest to X_train and y_train.
+
+        Args:
+            X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+            y_train(list of obj): The target y values (parallel to X_train)
+                The shape of y_train is n_train_samples
+
+        Notes:
+            For each of N_estimators trees: draw a bootstrap sample of the training
+                data, then build a decision tree on it where each split considers
+                only a random subset of F_features attributes.
+            Each tree's out-of-bag accuracy is computed on the training rows not in its
+                bootstrap sample (0.0 if there are none).
+            Keep the M_top_estimators trees with the highest out-of-bag accuracy in the
+                trees attribute (ties go to the tree generated first). The out-of-bag
+                accuracies of the kept trees are stored in the oob_accuracies attribute.
+        """
+        # Generate random decision trees and append them to the list of trees
+        self.X_train = X_train
+        self.y_train = y_train
+        rng = np.random.RandomState(self.random_state)
+        # (Same as MyDecisionTreeClassifier) default attribute names based
+        # on indices: "att0", "att1", ...
+        n_samples = len(X_train)
+        n_features = len(X_train[0])
+        self.n_features = n_features  # used by predict() to check test width
+        attribute_names = [f"att{i}" for i in range(n_features)]
+        header = attribute_names + ["class"]
+
+        # attribute domains come from the full training set
+        attribute_domains = {}
+        for i, name in enumerate(attribute_names):
+            attribute_domains[name] = sorted(set(x[i] for x in X_train))
+        attribute_domains["class"] = sorted(set(y_train))
+
+        # one (tree, out-of-bag accuracy) pair per generated tree
+        candidates = []
+        for _ in range(self.N_estimators):
+            # bootstrap: draw row indices with replacement; undrawn rows are out-of-bag
+            sample_idx = rng.randint(0, n_samples, n_samples)
+            in_bag = set(sample_idx.tolist())
+            oob_idx = [i for i in range(n_samples) if i not in in_bag]
+            data = [list(X_train[i]) + [y_train[i]] for i in sample_idx]
+
+            # build the tree; each split only considers F_features random attributes
+            tree = dtutils.tdidt(header, attribute_domains, data, list(attribute_names),
+                                 n_candidates=self.F_features, rng=rng)
+
+            # out-of-bag accuracy; a None prediction (unseen value) counts as wrong
+            if oob_idx:
+                correct = sum(1 for i in oob_idx
+                              if dtutils.tdidt_predict(header, tree, X_train[i]) == y_train[i])
+                oob_acc = correct / len(oob_idx)
+            else:
+                oob_acc = 0.0
+            candidates.append((tree, oob_acc))
+
+        # Select the best trees; reset first so refitting does not accumulate trees
+        self.trees = []
+        self.oob_accuracies = []
+        candidates.sort(key=lambda x:x[1], reverse=True)
+        for i in range(self.M_top_estimators):
+            self.trees.append(candidates[i][0])
+            self.oob_accuracies.append(candidates[i][1])
+        return self.trees
+
+    def predict(self, X_test):
+        """Makes predictions for test instances in X_test by simple majority vote
+        across the M_top_estimators trees kept in the trees attribute.
+
+        Args:
+            X_test(list of list of obj): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            y_pred(list of obj): The predicted target y values (parallel to X_test)
+        """
+        # predict requires a fitted forest
+        if not self.trees:
+            raise ValueError("fit() must be called before predict()")
+
+        # test rows must have the same number of attributes as the training rows
+        for x in X_test:
+            if len(x) != self.n_features:
+                raise ValueError(
+                    f"expected {self.n_features} attributes per instance, got {len(x)}"
+                )
+
+        # the trees use default attribute names, so define header as the default attribute names
+        header = [f"att{i}" for i in range(self.n_features)] # type: ignore
+
+        instance_pred_results = [] # temp list for each tree's prediction per instance
+        y_pred = [] # final prediction list
+        for x in X_test:
+            for tree in self.trees:
+                instance_pred_results.append(dtutils.tdidt_predict(header, tree, x))
+            y_pred.append(dtutils.simple_majority_vote(instance_pred_results))
+            instance_pred_results = []
+        return y_pred
+
+    def tree_viz(self, show = False):
+        '''
+        Generates a Graphviz .dot file and a PDF file to visualize the decision trees
+        in the random forest. Can also show the visualizations.
+        '''
+        # TODO
+        pass
