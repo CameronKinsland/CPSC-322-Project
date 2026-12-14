@@ -138,7 +138,7 @@ def majority_vote(header, attribute_domains, instances):
 
     return winner, counts[winner]
 
-def tdidt(header, attribute_domains, current_instances, available_attributes):
+def tdidt(header, attribute_domains, current_instances, available_attributes, n_candidates=None, rng=None):
     '''
     Builds a decision tree using Top-Down Induction of Decision Trees. See comments from Professor Luitel.
 
@@ -146,8 +146,12 @@ def tdidt(header, attribute_domains, current_instances, available_attributes):
         header: the header row of the dataset
         attribute_domains: the possible values of the attributes
         current instances: the eligible rows of the dataset
-        available attributes: the subset of header => the list of eligible attributes to 
+        available attributes: the subset of header => the list of eligible attributes to
             split on
+        n_candidates: (optional) if given, each node only considers a random subset of
+            this many of the available attributes (used by random forests)
+        rng: (optional) numpy RandomState used to draw the candidate subset; required
+            when n_candidates is given
     '''
     #    Recursively building a decision tree using the TDIDT algorithm.
 
@@ -171,7 +175,12 @@ def tdidt(header, attribute_domains, current_instances, available_attributes):
     # print("available attributes:", available_attributes)
     
     # select an attribute to split on
-    split_attribute = select_attribute(header, attribute_domains, current_instances, available_attributes)
+    # optionally restrict this node to a random subset of candidate attributes
+    candidates = available_attributes
+    if n_candidates is not None and n_candidates < len(available_attributes):
+        chosen = set(rng.choice(len(available_attributes), n_candidates, replace=False).tolist()) # type: ignore
+        candidates = [a for i, a in enumerate(available_attributes) if i in chosen]
+    split_attribute = select_attribute(header, attribute_domains, current_instances, candidates)
     # print("splitting on:", split_attribute)
     available_attributes.remove(split_attribute) # can't split on this attribute again in this subtree
 
@@ -211,7 +220,7 @@ def tdidt(header, attribute_domains, current_instances, available_attributes):
 
         else:
             # none of base cases were true, recurse!!
-            subtree = tdidt(header, attribute_domains, att_partition, available_attributes.copy())
+            subtree = tdidt(header, attribute_domains, att_partition, available_attributes.copy(), n_candidates, rng)
             value_subtree.append(subtree)
             tree.append(value_subtree)
     return tree
