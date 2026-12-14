@@ -406,7 +406,9 @@ class MyRandomForestClassifier():
         self.random_state = random_state
         self.X_train = None
         self.y_train = None
-        self.trees = None  # list of fitted tree models
+        self.trees = []  # list of fitted tree models (the M_top_estimators kept)
+        self.oob_accuracies = []  # out-of-bag accuracy of each kept tree
+        self.n_features = None  # number of attributes seen in fit()
 
     def fit(self, X_train, y_train):
         """Fits the random forest to X_train and y_train.
@@ -427,7 +429,54 @@ class MyRandomForestClassifier():
                 trees attribute (ties go to the tree generated first). The out-of-bag
                 accuracies of the kept trees are stored in the oob_accuracies attribute.
         """
-        raise NotImplementedError
+        # Generate random decision trees and append them to the list of trees
+        self.X_train = X_train
+        self.y_train = y_train
+        rng = np.random.RandomState(self.random_state)
+        # (Same as MyDecisionTreeClassifier) default attribute names based
+        # on indices: "att0", "att1", ...
+        n_samples = len(X_train)
+        n_features = len(X_train[0])
+        self.n_features = n_features  # used by predict() to check test width
+        attribute_names = [f"att{i}" for i in range(n_features)]
+        header = attribute_names + ["class"]
+
+        # attribute domains come from the full training set
+        attribute_domains = {}
+        for i, name in enumerate(attribute_names):
+            attribute_domains[name] = sorted(set(x[i] for x in X_train))
+        attribute_domains["class"] = sorted(set(y_train))
+
+        # one (tree, out-of-bag accuracy) pair per generated tree
+        candidates = []
+        for _ in range(self.N_estimators):
+            # bootstrap: draw row indices with replacement; undrawn rows are out-of-bag
+            sample_idx = rng.randint(0, n_samples, n_samples)
+            in_bag = set(sample_idx.tolist())
+            oob_idx = [i for i in range(n_samples) if i not in in_bag]
+            data = [list(X_train[i]) + [y_train[i]] for i in sample_idx]
+
+            # build the tree; each split only considers F_features random attributes
+            tree = dtutils.tdidt(header, attribute_domains, data, list(attribute_names),
+                                 n_candidates=self.F_features, rng=rng)
+
+            # out-of-bag accuracy; a None prediction (unseen value) counts as wrong
+            if oob_idx:
+                correct = sum(1 for i in oob_idx
+                              if dtutils.tdidt_predict(header, tree, X_train[i]) == y_train[i])
+                oob_acc = correct / len(oob_idx)
+            else:
+                oob_acc = 0.0
+            candidates.append((tree, oob_acc))
+
+        # Select the best trees; reset first so refitting does not accumulate trees
+        self.trees = []
+        self.oob_accuracies = []
+        candidates.sort(key=lambda x:x[1], reverse=True)
+        for i in range(self.M_top_estimators):
+            self.trees.append(candidates[i][0])
+            self.oob_accuracies.append(candidates[i][1])
+        return self.trees
 
     def predict(self, X_test):
         """Makes predictions for test instances in X_test by simple majority vote
@@ -438,6 +487,35 @@ class MyRandomForestClassifier():
                 The shape of X_test is (n_test_samples, n_features)
 
         Returns:
-            y_predicted(list of obj): The predicted target y values (parallel to X_test)
+            y_pred(list of obj): The predicted target y values (parallel to X_test)
         """
-        raise NotImplementedError
+        # predict requires a fitted forest
+        if not self.trees:
+            raise ValueError("fit() must be called before predict()")
+
+        # test rows must have the same number of attributes as the training rows
+        for x in X_test:
+            if len(x) != self.n_features:
+                raise ValueError(
+                    f"expected {self.n_features} attributes per instance, got {len(x)}"
+                )
+
+        # the trees use default attribute names, so define header as the default attribute names
+        header = [f"att{i}" for i in range(self.n_features)] # type: ignore
+
+        instance_pred_results = [] # temp list for each tree's prediction per instance
+        y_pred = [] # final prediction list
+        for x in X_test:
+            for tree in self.trees:
+                instance_pred_results.append(dtutils.tdidt_predict(header, tree, x))
+            y_pred.append(dtutils.simple_majority_vote(instance_pred_results))
+            instance_pred_results = []
+        return y_pred
+
+    def tree_viz(self, show = False):
+        '''
+        Generates a Graphviz .dot file and a PDF file to visualize the decision trees
+        in the random forest. Can also show the visualizations.
+        '''
+        # TODO
+        pass
