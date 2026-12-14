@@ -312,7 +312,7 @@ def binary_recall_score(y_true, y_pred, labels=None, pos_label=None):
     for pred, actual in zip(y_pred, y_true):
         if pred == actual and pred == pos_label:
             tp += 1
-        if pred != actual and pred != pos_label:
+        if pred != actual and actual == pos_label:
             fn += 1
     if tp+fn == 0: # safeguard against dividing by 0
         return 0.0
