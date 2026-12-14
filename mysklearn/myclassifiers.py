@@ -1,3 +1,5 @@
+import numpy as np
+
 from mysklearn import myutils
 from mysklearn import decisiontreeutils as dtutils
 
@@ -365,3 +367,77 @@ class MyDecisionTreeClassifier:
         for rule in rules:
             print(rule)
         return
+
+class MyRandomForestClassifier():
+    """Represents a random forest classifier.
+
+    Attributes:
+        X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+        y_train(list of obj): The target y values (parallel to X_train).
+            The shape of y_train is n_samples
+        tree(nested list): The extracted tree model.
+
+    Notes:
+        Loosely based on sklearn's DecisionTreeClassifier:
+            https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+        Terminology: instance = sample = row and attribute = feature = column
+    """
+    def __init__(self, N_estimators=20, M_top_estimators = 7, F_features=2, random_state=None):
+        """Initializer for MyRandomForestClassifier.
+
+        Args:
+            N_estimators(int): The number of trees to be generated
+            M_top_estimators: The number of top trees in the forest; decided 
+                by out-of-bag accuracy.
+            F_features(int or None): The number of randomly chosen candidate
+                attributes considered at each split.
+            random_state(int or None): Seed for reproducible bootstrapping and
+                feature sampling.
+        """
+        if M_top_estimators > N_estimators:
+            raise ValueError(
+                f"M_top_estimators ({M_top_estimators}) must be less than or equal to "
+                f"N_estimators ({N_estimators})"
+            )
+        self.N_estimators = N_estimators
+        self.M_top_estimators = M_top_estimators
+        self.F_features = F_features
+        self.random_state = random_state
+        self.X_train = None
+        self.y_train = None
+        self.trees = None  # list of fitted tree models
+
+    def fit(self, X_train, y_train):
+        """Fits the random forest to X_train and y_train.
+
+        Args:
+            X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+            y_train(list of obj): The target y values (parallel to X_train)
+                The shape of y_train is n_train_samples
+
+        Notes:
+            For each of N_estimators trees: draw a bootstrap sample of the training
+                data, then build a decision tree on it where each split considers
+                only a random subset of F_features attributes.
+            Each tree's out-of-bag accuracy is computed on the training rows not in its
+                bootstrap sample (0.0 if there are none).
+            Keep the M_top_estimators trees with the highest out-of-bag accuracy in the
+                trees attribute (ties go to the tree generated first). The out-of-bag
+                accuracies of the kept trees are stored in the oob_accuracies attribute.
+        """
+        raise NotImplementedError
+
+    def predict(self, X_test):
+        """Makes predictions for test instances in X_test by simple majority vote
+        across the M_top_estimators trees kept in the trees attribute.
+
+        Args:
+            X_test(list of list of obj): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            y_predicted(list of obj): The predicted target y values (parallel to X_test)
+        """
+        raise NotImplementedError
