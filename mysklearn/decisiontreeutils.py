@@ -293,3 +293,27 @@ def collect_rules(node, conditions, attribute_names, class_name, rules):
         value = value_node[1]
         new_conditions = conditions + [f'{name} == {value}']
         collect_rules(value_node[2], new_conditions, attribute_names, class_name, rules)
+
+def simple_majority_vote(results):
+    '''
+    Accepts a list of predicted results and returns the most common value
+
+    Args:
+        results: list of predicted results
+    
+    Returns:
+        winner: most common value
+    '''
+    val_count = {}
+    for y in results:
+        if y in val_count:
+            val_count[y] += 1
+        else:
+            val_count[y] = 1
+    # same structure as majority_vote()
+    candidates = sorted(val_count)
+    winner = candidates[0]
+    for label in candidates:
+        if val_count[label] > val_count[winner]:
+            winner = label
+    return winner
