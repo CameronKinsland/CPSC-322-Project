@@ -306,3 +306,31 @@ def test_random_forest_classifier_predict():
         # is a little loose
         agreement = np.mean([m == b for m, b in zip(my_pred, baseline_pred)])
         assert agreement >= 0.9
+
+def test_random_forest_classifier_tree_viz():
+    # interview dataset
+        header_interview = ["level", "lang", "tweets", "phd", "interviewed_well"]
+        X_train_interview = [
+            ["Senior", "Java", "no", "no"],
+            ["Senior", "Java", "no", "yes"],
+            ["Mid", "Python", "no", "no"],
+            ["Junior", "Python", "no", "no"],
+            ["Junior", "R", "yes", "no"],
+            ["Junior", "R", "yes", "yes"],
+            ["Mid", "R", "yes", "yes"],
+            ["Senior", "Python", "no", "no"],
+            ["Senior", "R", "yes", "no"],
+            ["Junior", "Python", "yes", "no"],
+            ["Senior", "Python", "yes", "yes"],
+            ["Mid", "Python", "no", "yes"],
+            ["Mid", "Java", "yes", "no"],
+            ["Junior", "Python", "no", "yes"]
+        ]
+        y_train_interview = ["False", "False", "True", "True", "True", "False", "True", "False", "True", "True", "True", "True", "True", "False"]
+
+        N_EST = 20
+        M_TOP = 7
+        F = 2
+        my_rfc = MyRandomForestClassifier(N_estimators=N_EST, M_top_estimators=M_TOP, F_features=F, random_state=0)
+        my_rfc.fit(X_train_interview, y_train_interview)
+        my_rfc.tree_viz(header_interview)
