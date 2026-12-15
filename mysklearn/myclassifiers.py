@@ -2,6 +2,8 @@ import numpy as np
 
 from mysklearn import myutils
 from mysklearn import decisiontreeutils as dtutils
+import os
+from graphviz import Digraph
 
 # PA5 classifiers
 from mysklearn.mysimplelinearregressor import MySimpleLinearRegressor
@@ -512,10 +514,47 @@ class MyRandomForestClassifier():
             instance_pred_results = []
         return y_pred
 
-    def tree_viz(self, show = False):
+    def tree_viz(self, header, show = False):
         '''
         Generates a Graphviz .dot file and a PDF file to visualize the decision trees
         in the random forest. Can also show the visualizations.
+
+        Args:
+            header(list): list of attributes
+            show(boolean): shows visualizations directly if true
         '''
-        # TODO
-        pass
+        if not self.trees:
+            raise ValueError("fit() must be called before tree_viz()")
+
+        # Directory for visualizations
+        out_dir = "tree_viz"
+        os.makedirs(out_dir, exist_ok=True)
+
+        # Make a diagram for each tree
+        for i, tree in enumerate(self.trees):
+            dot = Digraph(name=f"tree_{i}", graph_attr={"rankdir": "TB"})
+
+            # walk the nested-list tree; each node gets a unique id based on its associated attribute
+            def add(node):
+                node_id = f"n{dot_counter[0]}"
+                dot_counter[0] += 1
+                if node[0] == "Leaf":
+                    # leaf: label and how many training rows reached it out of the total
+                    dot.node(node_id, f"{node[1]} ({node[2]}/{node[3]})", shape="ellipse")
+                    return node_id
+                # attribute node: a diamond labelled with the real attribute name from header;
+                # the tree stores "attN", so N is the column index in header
+                attr_index = int(str(node[1])[3:])
+                dot.node(node_id, str(header[attr_index]), shape="diamond")
+                for value_node in node[2:]:
+                    child_id = add(value_node[2])
+                    # edge label is the attribute value that leads to the child
+                    dot.edge(node_id, child_id, label=str(value_node[1]))
+                return node_id
+
+            dot_counter = [0]
+            add(tree)
+
+            # save the Graphviz source, then render it to PDF (and open it if show=True)
+            dot.save(os.path.join(out_dir, f"tree_{i}.dot"))
+            dot.render(os.path.join(out_dir, f"tree_{i}"), format="pdf", cleanup=True, view=show)
