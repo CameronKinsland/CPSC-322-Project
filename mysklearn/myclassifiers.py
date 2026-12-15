@@ -534,7 +534,7 @@ class MyRandomForestClassifier():
         for i, tree in enumerate(self.trees):
             dot = Digraph(name=f"tree_{i}", graph_attr={"rankdir": "TB"})
 
-            # walk the nested-list tree; each node gets a unique id ("n0", "n1", ...)
+            # walk the nested-list tree; each node gets a unique id based on its associated attribute
             def add(node):
                 node_id = f"n{dot_counter[0]}"
                 dot_counter[0] += 1
@@ -542,8 +542,8 @@ class MyRandomForestClassifier():
                     # leaf: label and how many training rows reached it out of the total
                     dot.node(node_id, f"{node[1]} ({node[2]}/{node[3]})", shape="ellipse")
                     return node_id
-                # attribute node: a box labelled with the real attribute name from header;
-                # the tree stores "attN", so N is the column index into header
+                # attribute node: a diamond labelled with the real attribute name from header;
+                # the tree stores "attN", so N is the column index in header
                 attr_index = int(str(node[1])[3:])
                 dot.node(node_id, str(header[attr_index]), shape="diamond")
                 for value_node in node[2:]:
