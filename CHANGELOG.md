@@ -2,13 +2,19 @@
 This Markdown file will contain past changes as well as upcoming changes.
 
 ## Unreleased (To-do)
-- Random Forest Algorithm
-    - Test-Driven Development (use the "interview" dataset for test cases)
-    - Random Forest Class with methods: fit(), predict(), etc.
-- Three different classifiers
-    - kNN
-    - Naive Bayes
-    - Random Forest
+- All project goals complete as of 12/15/26
+
+## 12/15/26
+- Random Forest implemented
+- All evaluation results consolidated
+- Conclusion and acknowledgements added
+- Project intro and descriptions of project steps added
+- README.md created
+
+## 12/14/26
+- kNN implemented
+- Naive Bayes implemented
+- Random Forest classifier created
 
 ## 12/9/26
 - Created and prepared desired dataset
