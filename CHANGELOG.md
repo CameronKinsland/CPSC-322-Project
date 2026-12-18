@@ -4,6 +4,10 @@ This Markdown file will contain past changes as well as upcoming changes.
 ## Unreleased (To-do)
 - All project goals complete as of 12/15/26
 
+## 12/17/26
+- Random Forest now uses discretized `Admission grade` like Naive Bayes
+- All models retrained and retested without `Enrolled` class
+
 ## 12/15/26
 - Random Forest implemented
 - All evaluation results consolidated
